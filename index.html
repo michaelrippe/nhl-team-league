@@ -49,8 +49,11 @@ img,svg{max-width:100%}
 .hdr{padding:14px 20px 0}
 .hdr-row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .kicker{color:#60A5FA;font-size:12px;font-weight:800;letter-spacing:.12em}
+.hub-link{display:inline-flex;align-items:center;min-height:32px;margin:0 0 2px;color:#93C5FD;font-size:12px;font-weight:800;letter-spacing:.04em;text-decoration:none;white-space:nowrap}
+.hub-link:hover{color:#fff}
+a:focus-visible{outline:2px solid #93C5FD;outline-offset:2px}
 h1{color:#fff;font-size:28px;font-weight:900;line-height:1.1;font-family:'Playfair Display',serif}
-.champ-line{color:#93C5FD;font-size:12px;font-weight:800}
+.champ-line{color:#93C5FD;font-size:12px;font-weight:800;letter-spacing:.04em}
 .est{font-size:12px;color:#fff;margin-top:2px;opacity:.85}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-width:100%}
 .tabs button{color:#fffc;background:transparent;padding:10px 14px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;min-height:44px;white-space:nowrap}
@@ -209,12 +212,12 @@ h1{font-size:22px}
 <div class="hdr" style="background:#1F2937">
  <div class="hdr-row">
   <div>
-   <div class="kicker">PLAY</div>
+   <a class="hub-link" href="https://playteamleague.com">← All Leagues</a>
    <h1>NHL Team League <span style="color:#3B82F6">2026-27</span></h1>
   </div>
   <div>
-   <div class="champ-line">DEFENDING CHAMP: RIPPE</div>
-   <div class="est">Cup Bet Holder: Swag · Est. 2025</div>
+   <div class="champ-line">CHAMP: RIPPE</div>
+   <div class="est">Cup: Swag · Est. 2025</div>
    <div id="tl-join-slot"></div>
   </div>
  </div>
