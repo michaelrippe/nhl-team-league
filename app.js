@@ -571,7 +571,7 @@ function App(){
  }
  var meters=ranked.map(function(m){return {m:m,l10:last10(m)}});
  var showMeters=board&&meters.every(function(x){return x.l10});
- var tieNote=board&&ranked[1]&&ranked[0].tw===ranked[1].tw?ranked[0].name+" leads on the tiebreak: "+ranked[0].bt+" "+ranked[0].bw+" wins to "+ranked[1].bt+" "+ranked[1].bw+".":"";
+ var tieNote=board&&ranked[1]&&ranked[0].tw===ranked[1].tw?ranked[0].name+" leads the tiebreak: "+ranked[0].bt+" "+ranked[0].bw+" wins, "+ranked[1].bt+" "+ranked[1].bw+".":"";
 
  function getOwner(t){var o="";mgrs.forEach(function(m){if(m.teams.indexOf(t)>=0)o=m.name});return o}
  function toneOf(pct){if(pct>0.5)return {label:"HOT",color:GR};if(pct<0.5)return {label:"COLD",color:RD};return {label:"EVEN",color:GL}}
@@ -597,22 +597,22 @@ function App(){
   :(src.phase==="final"||locked)?["FINAL",O]
   :src.phase==="live"?["LIVE",GR]
   :["CHECKING",O];
- var sub=src.phase==="checking"&&!src.error?(src.trusted?"Last successful update "+stamp(src.at)+" · checking ESPN":"Checking ESPN for 2026-27 standings")
-  :!src.trusted?"Oct 13 snapshot · "+BASE_DATE+" · not current"
-  :src.error?("Last successful update "+stamp(src.at)+" · not current")
+ var sub=src.phase==="checking"&&!src.error?(src.trusted?"Updated "+stamp(src.at)+" · checking":"Checking ESPN")
+  :!src.trusted?"Snapshot · "+BASE_DATE
+  :src.error?("Updated "+stamp(src.at))
   :(src.phase==="final"||locked)?("Updated "+stamp(src.at))
-  :src.phase==="live"?("Updated "+stamp(src.at)+" · refreshes every 5 min")
-  :("Standings as of "+stamp(src.at));
- var seasonLine=locked?"2026-27 Season Final":(calendarFinal&&!src.trusted?"2026-27 SEASON ENDED · STANDINGS UNAVAILABLE":"REGULAR SEASON UNDERWAY");
+  :src.phase==="live"?("Updated "+stamp(src.at)+" · every 5 min")
+  :("As of "+stamp(src.at));
+ var seasonLine=locked?"Season final":(calendarFinal&&!src.trusted?"Season over · standings unavailable":"Regular season");
  var alertCopy=!src.error?null:!src.trusted
-  ?{title:"Live standings unavailable",body:src.error==="season"
-    ?"ESPN returned a season other than 2027, so it was ignored. Showing the "+BASE_DATE+" snapshot. This snapshot is not current."
-    :"ESPN didn't respond. Showing the "+BASE_DATE+" snapshot. This snapshot is not current."}
+  ?{title:"Standings unavailable",body:src.error==="season"
+    ?"ESPN sent the wrong season. Showing the "+BASE_DATE+" snapshot."
+    :"ESPN didn't respond. Showing the "+BASE_DATE+" snapshot."}
   :src.error==="behind"
-  ?{title:"Standings may be out of date",body:"ESPN returned fewer total wins than the saved standings, so that update was not applied. Last successful update: "+stamp(src.at)+". These results are not current."}
+  ?{title:"May be out of date",body:"ESPN reported fewer wins, so it was ignored. Last update: "+stamp(src.at)+"."}
   :src.error==="season"
-  ?{title:"Standings may be out of date",body:"ESPN returned a season other than 2027, so it was ignored. Last successful update: "+stamp(src.at)+". These results are not current."}
-  :{title:"Standings may be out of date",body:"ESPN didn't respond. Last successful update: "+stamp(src.at)+". These results are not current."};
+  ?{title:"May be out of date",body:"ESPN sent the wrong season. Last update: "+stamp(src.at)+"."}
+  :{title:"May be out of date",body:"ESPN didn't respond. Last update: "+stamp(src.at)+"."};
 
  var order=["Gainzy","Gallup","Swaggy","Rippe"];
  var rounds=[];
@@ -624,7 +624,7 @@ function App(){
   });
   rounds.push(row);
  }
- function loading(){return html`<div className="loading" role="status"><strong>Loading 2026-27 standings</strong><p>Checking ESPN…</p></div>`}
+ function loading(){return html`<div className="loading" role="status"><strong>Loading standings</strong><p>Checking ESPN…</p></div>`}
 
  return html`<div>
  ${tick.games.length?html`<div className=${"ticker-wrap"+(tickPaused?" is-paused":"")} data-ticker="1" data-ticker-day=${tick.day} data-ticker-live=${tick.live?"1":"0"} role="region" aria-label="NHL scores" onPointerDown=${function(e){if(e.pointerType==="touch")setTickPaused(true)}} onPointerUp=${function(e){if(e.pointerType==="touch")setTickPaused(false)}} onPointerCancel=${function(){setTickPaused(false)}} onPointerLeave=${function(e){if(e.pointerType==="touch")setTickPaused(false)}}>
@@ -674,7 +674,7 @@ function App(){
 
   ${tab==="standings"?(!viewReady?loading():html`<div style=${{animation:"fadeIn .25s"}}>
    <div className="prizes">
-    ${[["Reg Season","$150","$50 buy-in · most wins"],["Stanley Cup Winner","$75","$25 buy-in · own the Cup"],["Leader",ranked[0].name,ranked[0].tw+" wins"]].map(function(x){return html`<div className="pot" key=${x[0]}><div className="pot-kicker">${x[0]}</div><div className="pot-val">${x[1]}</div><div className="pot-sub">${x[2]}</div></div>`})}
+    ${[["Season","$150","$50 in · most wins"],["Stanley Cup","$75","$25 in · own the Cup"],["Leader",ranked[0].name,ranked[0].tw+" wins"]].map(function(x){return html`<div className="pot" key=${x[0]}><div className="pot-kicker">${x[0]}</div><div className="pot-val">${x[1]}</div><div className="pot-sub">${x[2]}</div></div>`})}
    </div>
    <${Cd} s=${{marginBottom:16}}><div style=${{padding:"12px 16px"}}>
     <div style=${{display:"flex",justifyContent:"space-between",gap:8,marginBottom:6}}>
@@ -684,17 +684,17 @@ function App(){
     <div style=${{background:"#E5E7EB",borderRadius:10,height:8,overflow:"hidden"}}><div style=${{background:O,width:progress+"%",height:"100%",borderRadius:10}}></div></div>
    </div></${Cd}>
    <div className="metric" style=${{marginBottom:10}}>
-    <div className="metric-note"><span>Total wins are official. Win % is wins ÷ </span><span>games played and does not change </span><span>the ranking.</span></div>
+    <div className="metric-note"><span>Wins set the rank. </span><span>Win % is unofficial.</span></div>
     <button type="button" className=${"metric-btn"+(metric==="wins"?" on":"")} aria-pressed=${metric==="wins"?"true":"false"} onClick=${function(){setMetric("wins")}}>Total wins</button>
     <button type="button" className=${"metric-btn"+(metric==="pct"?" on":"")} aria-pressed=${metric==="pct"?"true":"false"} onClick=${function(){setMetric("pct")}}>Win %</button>
    </div>
    <${Cd} s=${{marginBottom:16}}>
     <div ref=${sRef}>
      <div className="card-h">
-      <span>LEAGUE STANDINGS · ${SEASON}${metric==="pct"?" · UNOFFICIAL WIN %":""}</span>
+      <span>STANDINGS · ${SEASON}${metric==="pct"?" · WIN %":""}</span>
       <button type="button" className="share-btn" onClick=${share}>${sharePhase==="working"?"SAVING…":"SHARE"}</button>
      </div>
-     ${sharePhase==="error"?html`<div className="lbl" style=${{background:"#FEF3C7",color:"#92400E",padding:"8px 16px"}}>Couldn't build the image. Try again.</div>`:null}
+     ${sharePhase==="error"?html`<div className="lbl" style=${{background:"#FEF3C7",color:"#92400E",padding:"8px 16px"}}>Couldn't save the image. Try again.</div>`:null}
      <div style=${{overflowX:"auto"}}>
       <table className="st"><thead><tr style=${{background:LN}}>${["#","MGR",metric==="pct"?"WIN %":"WINS","GB","GP","PACE","GOAL DIFF","TOP TEAM"].map(function(hh){return html`<th key=${hh} style=${{color:hh==="WINS"||hh==="WIN %" ?GR:hh==="PACE"?O:N,textAlign:hh==="MGR"||hh==="TOP TEAM"?"left":"center"}}>${hh}</th>`})}</tr></thead>
       <tbody>${ranked.map(function(m,i){var pct=fmtPct(m.tw,m.gp);return html`<tr key=${m.name} data-mgr=${m.name} style=${{background:i===0?LO:i%2===0?"#FAFAFA":"#fff",borderTop:"1px solid #F3F4F6"}}>
@@ -716,21 +716,21 @@ function App(){
    ${tieNote?html`<p className="tiebreak">${tieNote}</p>`:null}
    ${showHow?html`<${Cd} s=${{marginBottom:16}}><${Hd} r="ESPN">HOW YOU WON IT</${Hd}><div style=${{padding:"8px 16px 14px"}}>
     ${hows.map(function(x){return html`<div className="how-line" key=${x.m.name} data-mgr=${x.m.name}><span style=${{fontWeight:800,display:"inline-flex",alignItems:"center",gap:6}}><${Crest} name=${x.m.name} sz=${20} />${x.m.name}</span><span>${x.s.rw} regulation · ${x.s.ot} overtime · ${x.s.so} shootout</span></div>`})}
-    <p className="how-note">Regulation, overtime, and shootout wins from ESPN. Shootout wins are listed on their own, so they are not also counted as overtime wins. Official standings still use total wins.</p>
+    <p className="how-note">ESPN splits regulation, overtime, and shootout wins. Standings still use total wins.</p>
    </div></${Cd}>`:null}
    ${showMeters?html`<${Cd} s=${{marginBottom:16}}><${Hd} r="ESPN LAST 10">HOT / COLD</${Hd}><div style=${{padding:"4px 16px 12px"}}>
     ${meters.map(function(x){var tone=toneOf(x.l10.pct);return html`<div className="meter" key=${x.m.name} data-mgr=${x.m.name} data-l10=${x.l10.w+"-"+x.l10.l+"-"+x.l10.otl} data-tone=${tone.label}>
      <div className="meter-top"><${Crest} name=${x.m.name} sz=${20} /><span>${x.m.name}</span><span className="rec">${x.l10.w}-${x.l10.l}-${x.l10.otl}</span><span className="tone" style=${{color:tone.color}}>${tone.label}</span></div>
      <div className="meter-track"><div className="meter-fill" style=${{width:(x.l10.pct*100)+"%",background:tone.color}}></div><div className="meter-mid"></div></div>
     </div>`})}
-    <p className="how-note">Combined last 10 games of each team, from ESPN. The bar is wins in those games. This meter is not part of the standings.</p>
+    <p className="how-note">Last 10 games, combined. Not part of the standings.</p>
    </div></${Cd}>`:null}
    <div className="two" style=${{marginBottom:16}}>
-    <${Cd}><${Hd} r="W3+">🔥 HOT STREAKS</${Hd}><div style=${{padding:"8px 14px"}}>${hot.length===0?html`<div className="lbl" style=${{color:GY,padding:6}}>No active 3+ win streaks.</div>`:hot.slice(0,6).map(function(x){return html`<div key=${x.t} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid #F3F4F6",fontSize:13}}><${Tm} name=${x.t} elim=${isElim(x.t)} /><span style=${{display:"flex",gap:6,alignItems:"center"}}><span style=${{color:O}}>${x.m}</span><${Stk} v=${x.v.stk} /></span></div>`})}</div></${Cd}>
-    <${Cd}><${Hd} r="L3+">🧊 ICE COLD</${Hd}><div style=${{padding:"8px 14px"}}>${cold.length===0?html`<div className="lbl" style=${{color:GY,padding:6}}>No active 3+ losing streaks.</div>`:cold.slice(0,6).map(function(x){return html`<div key=${x.t} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid #F3F4F6",fontSize:13}}><${Tm} name=${x.t} elim=${isElim(x.t)} /><span style=${{display:"flex",gap:6,alignItems:"center"}}><span style=${{color:O}}>${x.m}</span><${Stk} v=${x.v.stk} /></span></div>`})}</div></${Cd}>
+    <${Cd}><${Hd} r="W3+">🔥 HOT STREAKS</${Hd}><div style=${{padding:"8px 14px"}}>${hot.length===0?html`<div className="lbl" style=${{color:GY,padding:6}}>No 3-win streaks.</div>`:hot.slice(0,6).map(function(x){return html`<div key=${x.t} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid #F3F4F6",fontSize:13}}><${Tm} name=${x.t} elim=${isElim(x.t)} /><span style=${{display:"flex",gap:6,alignItems:"center"}}><span style=${{color:O}}>${x.m}</span><${Stk} v=${x.v.stk} /></span></div>`})}</div></${Cd}>
+    <${Cd}><${Hd} r="L3+">🧊 ICE COLD</${Hd}><div style=${{padding:"8px 14px"}}>${cold.length===0?html`<div className="lbl" style=${{color:GY,padding:6}}>No 3-loss streaks.</div>`:cold.slice(0,6).map(function(x){return html`<div key=${x.t} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid #F3F4F6",fontSize:13}}><${Tm} name=${x.t} elim=${isElim(x.t)} /><span style=${{display:"flex",gap:6,alignItems:"center"}}><span style=${{color:O}}>${x.m}</span><${Stk} v=${x.v.stk} /></span></div>`})}</div></${Cd}>
    </div>
-   <${Cd} s=${{marginBottom:16}}><${Hd} r="DRAG TO ADJUST">WHAT-IF · PROJECTED FINAL WINS</${Hd}><div style=${{padding:"14px 16px"}}>
-    <div className="lbl" style=${{color:GY,marginBottom:12}}>Current pace over a full 672-game slate (8 teams × 84). Slide to add or subtract wins and see how the race shakes out.</div>
+   <${Cd} s=${{marginBottom:16}}><${Hd} r="SLIDE">WHAT-IF · FINAL WINS</${Hd}><div style=${{padding:"14px 16px"}}>
+    <div className="lbl" style=${{color:GY,marginBottom:12}}>Pace over 672 games (8 × 84). Slide to add or subtract wins.</div>
     ${[].concat(mgrs).sort(function(a,b){return b.proj-a.proj}).map(function(m,i){var mx=Math.max.apply(null,mgrs.map(function(z){return z.proj}))||1;return html`<div key=${m.name} style=${{marginBottom:12}}>
      <div style=${{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:13,marginBottom:4}}><span style=${{display:"inline-flex",alignItems:"center",gap:6,fontWeight:800}}><${Crest} name=${m.name} sz=${18} />${i===0?"👑 ":""}${m.name}</span><span style=${Object.assign({fontWeight:900,color:i===0?O:N,fontSize:16},serif)}>${m.proj}</span></div>
      <div style=${{background:"#E5E7EB",borderRadius:6,height:6,marginBottom:6}}><div style=${{width:Math.max(0,m.proj/mx*100)+"%",height:"100%",borderRadius:6,background:i===0?O:"#6B7280"}}></div></div>
@@ -739,7 +739,7 @@ function App(){
     <button type="button" className="reset-btn" onClick=${function(){setBoost({})}}>RESET</button>
    </div></${Cd}>
    <${Cd} s=${{marginBottom:16}}><${Hd} r="$75 POT">STANLEY CUP CHAMPION</${Hd}><div style=${{padding:"12px 16px"}}>
-    <div className="lbl" style=${{color:GY,marginBottom:10}}>Own the Cup - Take the pot. Each manager's top contender by wins:</div>
+    <div className="lbl" style=${{color:GY,marginBottom:10}}>Own the Cup, take the $75. Top team by wins:</div>
     ${ranked.map(function(m){var top=[].concat(m.teams).sort(function(a,b){return rec(b).w-rec(a).w||gp(a)-gp(b)})[0];var v=rec(top);return html`<div key=${m.name} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"7px 0",borderBottom:"1px solid #F3F4F6",fontSize:13}}><span style=${{fontWeight:800,display:"inline-flex",alignItems:"center",gap:6,minWidth:90}}><${Crest} name=${m.name} sz=${18} />${m.name}</span><${Tm} name=${top} elim=${isElim(top)} /><span style=${Object.assign({fontWeight:900,fontSize:16},serif)}>${v.w} <span style=${{fontSize:12,color:GY,fontFamily:"inherit"}}>WINS</span></span></div>`})}
    </div></${Cd}>
   </div>`):null}
@@ -809,13 +809,13 @@ function App(){
      </div>`})}</div>
     </${Cd}>`})}
    </div>
-   <div className="lbl" style=${{color:GY,marginTop:8}}>Sorted by wins. Dashed line = top 3 in the division. Streaks are ESPN's, when the feed includes them.</div>
+   <div className="lbl" style=${{color:GY,marginTop:8}}>Sorted by wins. Dashed line marks the top 3. Streaks from ESPN.</div>
   </div>`):null}
 
   ${tab==="history"?html`<div style=${{animation:"fadeIn .25s"}}>
    <div className="prizes">
-    <div className="pot" style=${{background:LO,borderColor:"#BFDBFE"}}><div className="pot-kicker" style=${{color:O}}>2025-26 REGULAR SEASON CHAMPION</div><div className="pot-val">🏆 Rippe</div><div className="pot-sub">369 wins · won by 38 · $150</div></div>
-    <div className="pot" style=${{background:"#FFFBEB",borderColor:"#FDE68A"}}><div className="pot-kicker" style=${{color:"#B45309"}}>2026 STANLEY CUP SIDE BET</div><div className="pot-val">🥤 Swag</div><div className="pot-sub" style=${{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"}}><${Tm} name="Hurricanes" sz=${14} /> def. Golden Knights 4-2 · $75</div></div>
+    <div className="pot" style=${{background:LO,borderColor:"#BFDBFE"}}><div className="pot-kicker" style=${{color:O}}>2025-26 CHAMP</div><div className="pot-val">🏆 Rippe</div><div className="pot-sub">369 wins · by 38 · $150</div></div>
+    <div className="pot" style=${{background:"#FFFBEB",borderColor:"#FDE68A"}}><div className="pot-kicker" style=${{color:"#B45309"}}>2026 CUP BET</div><div className="pot-val">🥤 Swag</div><div className="pot-sub" style=${{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"}}><${Tm} name="Hurricanes" sz=${14} /> def. Golden Knights 4-2 · $75</div></div>
    </div>
    <${Cd} s=${{marginBottom:16}}><${Hd} r="FINAL">2025-26 FINAL STANDINGS</${Hd}>
     ${HIST.mgrs.map(function(m,i){return html`<div key=${m.name} style=${{padding:"12px 16px",borderTop:i?"1px solid #F3F4F6":"none",background:i===0?LO:"#fff"}}>
@@ -828,12 +828,12 @@ function App(){
    </${Cd}>
   </div>`:null}
 
-  ${tab==="rules"?html`<div style=${{animation:"fadeIn .25s"}}><${Cd} s=${{marginBottom:16}}><${Hd}>OFFICIAL RULES</${Hd}><div style=${{padding:"16px"}}>
-   <div style=${Object.assign({fontSize:16,fontWeight:900,marginBottom:12},serif)}>WINS ARE ALL THAT MATTER</div>
-   ${[["THE GAME","4 managers draft 8 NHL teams each. Most combined regular season wins across all 8 teams wins the league."],["DRAFT","Snake format, 8 rounds, all 32 NHL teams. 2026-27 order: Gainzy, Gallup, Swaggy, Rippe."],["SCORING","Regulation, overtime and shootout wins all count as 1 win. Losses of any kind count for nothing."],["TIEBREAKER","If tied on total wins, the manager whose single best team has the most wins takes it."],["REG SEASON POT","$50 buy-in. Most wins at season's end takes $150."],["STANLEY CUP SIDE BET","$25 buy-in. Own the Cup - take the pot. The manager who drafted the Stanley Cup champion takes $75."]].map(function(x){return html`<div key=${x[0]} style=${{marginBottom:12}}><div style=${{fontSize:12,fontWeight:800,color:O,letterSpacing:".06em"}}>${x[0]}</div><div style=${{fontSize:14,lineHeight:1.5}}>${x[1]}</div></div>`})}
+  ${tab==="rules"?html`<div style=${{animation:"fadeIn .25s"}}><${Cd} s=${{marginBottom:16}}><${Hd}>RULES</${Hd}><div style=${{padding:"16px"}}>
+   <div style=${Object.assign({fontSize:16,fontWeight:900,marginBottom:12},serif)}>WINS DECIDE IT</div>
+   ${[["THE GAME","4 managers, 8 NHL teams each. Most regular-season wins takes the league."],["DRAFT","Snake, 8 rounds, all 32 teams. Order: Gainzy, Gallup, Swaggy, Rippe."],["SCORING","Regulation, overtime, and shootout wins count as 1. Losses count as 0."],["TIEBREAKER","Tied on wins, the best single team wins it."],["SEASON POT","$50 in. Most wins takes $150."],["CUP BET","$25 in. Draft the Cup champion, take $75."]].map(function(x){return html`<div key=${x[0]} style=${{marginBottom:12}}><div style=${{fontSize:12,fontWeight:800,color:O,letterSpacing:".06em"}}>${x[0]}</div><div style=${{fontSize:14,lineHeight:1.5}}>${x[1]}</div></div>`})}
   </div></${Cd}></div>`:null}
  </div>
- ${viewReady?html`<div className="footer">NHL Team League ${SEASON} · Est. 2025 · Defending Champ: Rippe · Cup: Swag</div>`:null}
+ ${viewReady?html`<div className="footer">NHL Team League ${SEASON} · Est. 2025 · Champ: Rippe · Cup: Swag</div>`:null}
 </div>`;
 }
 if(!window.htm||!window.React||!window.ReactDOM){
