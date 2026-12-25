@@ -303,20 +303,47 @@ function fetchScoreboard(ymd){
   return r.json();
  });
 }
+function calYmd(iso){
+ var d=new Date(iso);
+ if(isNaN(d.getTime()))return "";
+ return nyYmd(d);
+}
+function slateLabel(kind,ymd){
+ if(kind==="next"){
+  var months=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+  return "NEXT UP · "+months[Number(ymd.slice(4,6))-1]+" "+Number(ymd.slice(6,8));
+ }
+ if(kind==="recent")return "RECENT FINALS";
+ return "";
+}
 function loadScoreboard(now){
  var today=nyYmd(now||new Date());
- var yest=nyYesterday(now||new Date());
+ function packDay(ymd,kind){
+  return fetchScoreboard(ymd).then(function(j){
+   var games=parseScoreboard(j);
+   if(games===null)throw new Error("season");
+   if(kind==="recent")games=games.filter(function(g){return g.state==="post"});
+   return {games:games,live:games.some(function(g){return g.live}),day:kind,label:slateLabel(kind,ymd)};
+  });
+ }
  function once(){
   return fetchScoreboard(today).then(function(j){
    var games=parseScoreboard(j);
    if(games===null)throw new Error("season");
-   if(games.length)return {games:games,live:games.some(function(g){return g.live}),day:"today"};
-   return fetchScoreboard(yest).then(function(j2){
-    var prev=parseScoreboard(j2);
-    if(prev===null)throw new Error("season");
-    var finals=prev.filter(function(g){return g.state==="post"});
-    return {games:finals,live:false,day:finals.length?"yesterday":"today"};
+   if(games.length)return {games:games,live:games.some(function(g){return g.live}),day:"today",label:""};
+   var cal=((j.leagues&&j.leagues[0]&&j.leagues[0].calendar)||[]).map(calYmd).filter(Boolean);
+   var next="",prev="";
+   cal.forEach(function(d){
+    if(d>today&&(!next||d<next))next=d;
+    if(d<today&&(!prev||d>prev))prev=d;
    });
+   if(next)return packDay(next,"next").then(function(pack){
+    if(pack.games.length)return pack;
+    if(prev)return packDay(prev,"recent");
+    return {games:[],live:false,day:"today",label:""};
+   });
+   if(prev)return packDay(prev,"recent");
+   return {games:[],live:false,day:"today",label:""};
   });
  }
  return once().catch(function(){return once()});
@@ -358,7 +385,7 @@ function TeamLogo(p){
  var sz=p.sz||16;var name=p.name||"";
  var src=err?"":teamLogo(name, Math.max(40, sz*2));
  if(!src)return html`<span className="logo-fallback" style=${{width:sz,height:sz,fontSize:Math.max(8,Math.round(sz*.38))}}>${ABBR[name]||"?"}</span>`;
- return html`<img className="team-logo" src=${src} alt=${name} width=${sz} height=${sz} loading="lazy" decoding="async" crossOrigin="anonymous" style=${{width:sz,height:sz,opacity:p.elim?0.4:1}} onError=${function(){setErr(true)}} />`;
+ return html`<img className="team-logo" src=${src} alt=${name} width=${sz} height=${sz} loading=${p.eager?"eager":"lazy"} decoding="async" crossOrigin="anonymous" style=${{width:sz,height:sz,opacity:p.elim?0.4:1}} onError=${function(){setErr(true)}} />`;
 }
 function Tm(p){
  var sz=p.sz||16;var el=!!p.elim;
@@ -402,7 +429,7 @@ function App(){
  var metric=metricState[0],setMetric=metricState[1];
  var shareState=h("idle");
  var sharePhase=shareState[0],setShare=shareState[1];
- var tickState=h({games:[],live:false,day:""});
+ var tickState=h({games:[],live:false,day:"",label:""});
  var tickReadyState=h(false);
  var tickReady=tickReadyState[0],setTickReady=tickReadyState[1];
  var tick=tickState[0],setTick=tickState[1];
@@ -497,7 +524,7 @@ function App(){
   apply();
   var raf=requestAnimationFrame(apply);
   return function(){cancelAnimationFrame(raf)};
- },[tick.games,tick.day,reduceMotion]);
+ },[tick.games,tick.day,tick.label,reduceMotion]);
 
  function rec(t){return (rc&&rc[t])||{w:0,l:0,otl:0,gf:0,ga:0,gp:0,stk:"",clinch:"",rw:null,otw:null,sow:null,l10:null}}
  function gp(t){return gamesOf(rec(t))}
@@ -639,20 +666,22 @@ function App(){
   <div className="ticker-edge left" aria-hidden="true"></div>
   <div className="ticker-track" ref=${tickRef} data-loop=${reduceMotion?"1":"2"}>
    ${(reduceMotion?[0]:[0,1]).map(function(copy){return html`<span className="tick-copy" key=${"copy"+copy}>
-    ${tick.day==="yesterday"?html`<span className="tick-kicker">Yesterday</span>`:null}
+    ${tick.label?html`<span className="tick-kicker">${tick.label}</span>`:null}
     ${tick.games.map(function(g){
      var awayOwn=OWNER[g.away]?CREST[OWNER[g.away]]:null;
      var homeOwn=OWNER[g.home]?CREST[OWNER[g.home]]:null;
      var spoken=(g.awayScore!==""?g.away+" "+g.awayScore+" at "+g.home+" "+g.homeScore:g.away+" at "+g.home)+", "+g.label;
      return html`<span className="tick-game" key=${g.id+"-"+copy} role="group" aria-label=${spoken} data-away=${g.away} data-home=${g.home} data-state=${g.state}>
      <span className=${"tick-side"+(awayOwn?" owned":"")} data-owner=${OWNER[g.away]||""} style=${awayOwn?{"--tick":awayOwn.fill,"--tick-ink":awayOwn.ink}:{}}>
-      <span className="tick-mark"><${TeamLogo} name=${g.away} sz=${20} /></span>
+      <span className="tick-mark"><${TeamLogo} name=${g.away} sz=${20} eager=${true} /></span>
       ${g.awayScore!==""?html`<span className="tick-score">${g.awayScore}</span>`:null}
+      ${awayOwn?html`<${Crest} name=${OWNER[g.away]} sz=${16} />`:null}
      </span>
      <span className="tick-at">@</span>
      <span className=${"tick-side"+(homeOwn?" owned":"")} data-owner=${OWNER[g.home]||""} style=${homeOwn?{"--tick":homeOwn.fill,"--tick-ink":homeOwn.ink}:{}}>
-      <span className="tick-mark"><${TeamLogo} name=${g.home} sz=${20} /></span>
+      <span className="tick-mark"><${TeamLogo} name=${g.home} sz=${20} eager=${true} /></span>
       ${g.homeScore!==""?html`<span className="tick-score">${g.homeScore}</span>`:null}
+      ${homeOwn?html`<${Crest} name=${OWNER[g.home]} sz=${16} />`:null}
      </span>
      <span className="tick-when">${g.label}</span>
     </span>`;
