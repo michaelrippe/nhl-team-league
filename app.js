@@ -35,8 +35,8 @@ var BASE={
 "Kings":[0,2,2,10,17,"L4"],"Blackhawks":[1,5,0,12,26,"L2"],"Flyers":[0,5,2,8,28,"L7"],"Flames":[0,5,0,8,27,"L5"]
 };
 var BASE_DATE="Oct 13, 2026";
-var ESPN_URL="https://site.api.espn.com/apis/v2/sports/hockey/nhl/standings?season=2027&seasontype=2";
-var SCORE_URL="https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard";
+var ESPN_URL="https://site.web.api.espn.com/apis/v2/sports/hockey/nhl/standings?season=2027&seasontype=2";
+var SCORE_URL="https://site.web.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard";
 var TICK_MS=60000;
 var OWNER={};
 MNAMES.forEach(function(n,i){ROSTERS[i].forEach(function(t){OWNER[t]=n})});
@@ -99,7 +99,7 @@ var HIST={season:"2025-26",cup:"Hurricanes",cupMgr:"Swag",mgrs:[
 {name:"Gainzy",tw:304,teams:[["Wild",46],["Penguins",41],["Blue Jackets",40],["Golden Knights",39],["Jets",35],["Kings",35],["Flames",34],["Kraken",34]]}
 ]};
 
-var N="#1F2937",O="#2563EB",LO="#EFF6FF",LN="#F3F4F6",GR="#15803D",RD="#DC2626",GY="#4B5563",GL="#B45309";
+var N="#111111",O="#2563EB",LO="#EFF6FF",LN="#F3F4F6",GR="#15803D",RD="#9B2C2C",GY="#5a554c",GL="#B45309";
 var serif={fontFamily:"'Playfair Display',serif"};
 
 function baseRecords(){
@@ -583,7 +583,7 @@ function App(){
   if(!sRef.current||sharePhase==="working")return;
   setShare("working");
   loadHtml2Canvas().then(function(h2c){
-   return h2c(sRef.current,{backgroundColor:"#FAFAF8",scale:2,useCORS:true});
+   return h2c(sRef.current,{backgroundColor:"#f4f1ea",scale:2,useCORS:true});
   }).then(function(canvas){
    return new Promise(function(resolve,reject){canvas.toBlob(function(blob){blob?resolve(blob):reject(new Error("empty"))},"image/png")});
   }).then(function(blob){
@@ -626,7 +626,15 @@ function App(){
  function loading(){return html`<div className="loading" role="status"><strong>Loading standings</strong><p>Checking ESPN…</p></div>`}
 
  return html`<div>
- ${!tickReady?html`<div className="cnt">${loading()}</div>`:html`<div>
+ ${!tickReady?html`<div><div className="status" aria-hidden="true"></div><div className="cnt">${loading()}</div></div>`:html`<div>
+ ${viewReady?html`<div className="status" data-phase=${src.phase} data-locked=${locked?"1":"0"} data-error=${src.error||""} role="status">
+  <div className="status-left"><span className=${dotClass} aria-hidden="true"></span><span>${badge[0]} · ${SEASON}</span></div>
+  <div className="status-mid">
+   <div className="status-track" role="progressbar" aria-label="Season progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(progress)}><div className="status-fill" style=${{width:progress+"%"}}></div></div>
+   <span className="status-pct">${progress.toFixed(1)}%<span className="status-gp"> · ${avgGp} GP</span></span>
+  </div>
+  <div className="status-right">${stripWhen}</div>
+ </div>`:html`<div className="status" aria-hidden="true"></div>`}
  ${tick.games.length?html`<div className=${"ticker-wrap"+(tickPaused?" is-paused":"")} data-ticker="1" data-ticker-day=${tick.day} data-ticker-live=${tick.live?"1":"0"} role="region" aria-label="NHL scores" onPointerDown=${function(e){if(e.pointerType==="touch")setTickPaused(true)}} onPointerUp=${function(e){if(e.pointerType==="touch")setTickPaused(false)}} onPointerCancel=${function(){setTickPaused(false)}} onPointerLeave=${function(e){if(e.pointerType==="touch")setTickPaused(false)}}>
   <div className="ticker-edge left" aria-hidden="true"></div>
   <div className="ticker-track" ref=${tickRef} data-loop=${reduceMotion?"1":"2"}>
@@ -654,14 +662,6 @@ function App(){
   <div className="ticker-edge right" aria-hidden="true"></div>
  </div>`:null}
  <div className="cnt">
-  ${viewReady?html`<div className="status" data-phase=${src.phase} data-locked=${locked?"1":"0"} data-error=${src.error||""} role="status">
-   <div className="status-left"><span className=${dotClass} aria-hidden="true"></span><span>${badge[0]} · ${SEASON}</span></div>
-   <div className="status-mid">
-    <div className="status-track" role="progressbar" aria-label="Season progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(progress)}><div className="status-fill" style=${{width:progress+"%"}}></div></div>
-    <span className="status-pct">${progress.toFixed(1)}%<span className="status-gp"> · ${avgGp} GP</span></span>
-   </div>
-   <div className="status-right">${stripWhen}</div>
-  </div>`:null}
   ${viewReady&&alertCopy?html`<div className="alert" role="alert"><div><strong>${alertCopy.title}</strong><p>${alertCopy.body}</p></div><button type="button" className="retry-btn" onClick=${retry}>Retry</button></div>`:null}
   ${viewReady&&locked?html`<div className="champ">
    <div className="eyebrow">2026-27 Season Final</div>
@@ -671,9 +671,6 @@ function App(){
   </div>`:null}
 
   ${tab==="standings"?(!viewReady?loading():html`<div style=${{animation:"fadeIn .25s"}}>
-   <div className="prizes">
-    ${[["Season","$150","$50 in · most wins"],["Stanley Cup","$75","$25 in · own the Cup"],["Leader",ranked[0].name,ranked[0].tw+" wins"]].map(function(x){return html`<div className="pot" key=${x[0]}><div className="pot-kicker">${x[0]}</div><div className="pot-val">${x[1]}</div><div className="pot-sub">${x[2]}</div></div>`})}
-   </div>
    <div className="metric" style=${{marginBottom:10}}>
     <div className="metric-note"><span>Wins set the rank. </span><span>Win % is unofficial.</span></div>
     <button type="button" className=${"metric-btn"+(metric==="wins"?" on":"")} aria-pressed=${metric==="wins"?"true":"false"} onClick=${function(){setMetric("wins")}}>Total wins</button>
@@ -691,8 +688,10 @@ function App(){
       <tbody>${ranked.map(function(m,i){var pct=fmtPct(m.tw,m.gp);return html`<tr key=${m.name} data-mgr=${m.name} style=${{background:i===0?LO:i%2===0?"#FAFAFA":"#fff",borderTop:"1px solid #F3F4F6"}}>
        <td style=${Object.assign({textAlign:"center",fontWeight:800,fontSize:15,color:i===0?O:N},serif)}>${i+1}</td>
        <td>
-        <div className="mgr-name"><${Crest} name=${m.name} sz=${24} /><div style=${{fontWeight:800,fontSize:14}}>${m.name}${m.name===CHAMPS.reg?html`<span title="Defending champ" style=${{marginLeft:4}}>🏆</span>`:null}</div></div>
-        ${badges[m.name].length?html`<div className="mgr-badges">${badges[m.name].map(function(b){return html`<span className="badge" key=${b.full} title=${b.full}><span className="badge-long">${b.full}</span><span className="badge-short">${b.short}</span></span>`})}</div>`:null}
+        <div className="mgr-line">
+         <div className="mgr-name"><${Crest} name=${m.name} sz=${24} /><div style=${{fontWeight:800,fontSize:14}}>${m.name}${m.name===CHAMPS.reg?html`<span title="Defending champ" style=${{marginLeft:4}}>🏆</span>`:null}</div></div>
+         ${badges[m.name].length?html`<div className="mgr-badges">${badges[m.name].map(function(b){return html`<span className="badge" key=${b.full} title=${b.full}><span className="badge-long">${b.full}</span><span className="badge-short">${b.short}</span></span>`})}</div>`:null}
+        </div>
        </td>
        <td className="wins" data-wins=${m.tw} data-pct=${pct} style=${Object.assign({textAlign:"center",fontWeight:900,fontSize:18},serif)}>${metric==="pct"?pct:m.tw}</td>
        <td className="gb" style=${{textAlign:"center",fontSize:13,color:i===0?GY:RD,fontWeight:800}}>${i===0?"-":topW-m.tw}</td>
@@ -720,8 +719,8 @@ function App(){
     <${Cd}><${Hd} r="W3+">🔥 HOT STREAKS</${Hd}><div style=${{padding:"8px 14px"}}>${hot.length===0?html`<div className="lbl" style=${{color:GY,padding:6}}>No 3-win streaks.</div>`:hot.slice(0,6).map(function(x){return html`<div key=${x.t} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid #F3F4F6",fontSize:13}}><${Tm} name=${x.t} elim=${isElim(x.t)} /><span style=${{display:"flex",gap:6,alignItems:"center"}}><span style=${{color:O}}>${x.m}</span><${Stk} v=${x.v.stk} /></span></div>`})}</div></${Cd}>
     <${Cd}><${Hd} r="L3+">🧊 ICE COLD</${Hd}><div style=${{padding:"8px 14px"}}>${cold.length===0?html`<div className="lbl" style=${{color:GY,padding:6}}>No 3-loss streaks.</div>`:cold.slice(0,6).map(function(x){return html`<div key=${x.t} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid #F3F4F6",fontSize:13}}><${Tm} name=${x.t} elim=${isElim(x.t)} /><span style=${{display:"flex",gap:6,alignItems:"center"}}><span style=${{color:O}}>${x.m}</span><${Stk} v=${x.v.stk} /></span></div>`})}</div></${Cd}>
    </div>
-   <${Cd} s=${{marginBottom:16}}><${Hd} r="$75 POT">STANLEY CUP CHAMPION</${Hd}><div style=${{padding:"12px 16px"}}>
-    <div className="lbl" style=${{color:GY,marginBottom:10}}>Own the Cup, take the $75. Top team by wins:</div>
+   <${Cd} s=${{marginBottom:16}}><${Hd} r="CUP">STANLEY CUP CHAMPION</${Hd}><div style=${{padding:"12px 16px"}}>
+    <div className="lbl" style=${{color:GY,marginBottom:10}}>Top team by wins:</div>
     ${ranked.map(function(m){var top=[].concat(m.teams).sort(function(a,b){return rec(b).w-rec(a).w||gp(a)-gp(b)})[0];var v=rec(top);return html`<div key=${m.name} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"7px 0",borderBottom:"1px solid #F3F4F6",fontSize:13}}><span style=${{fontWeight:800,display:"inline-flex",alignItems:"center",gap:6,minWidth:90}}><${Crest} name=${m.name} sz=${18} />${m.name}</span><${Tm} name=${top} elim=${isElim(top)} /><span style=${Object.assign({fontWeight:900,fontSize:16},serif)}>${v.w} <span style=${{fontSize:12,color:GY,fontFamily:"inherit"}}>WINS</span></span></div>`})}
    </div></${Cd}>
   </div>`):null}
@@ -796,8 +795,8 @@ function App(){
 
   ${tab==="history"?html`<div style=${{animation:"fadeIn .25s"}}>
    <div className="prizes">
-    <div className="pot" style=${{background:LO,borderColor:"#BFDBFE"}}><div className="pot-kicker" style=${{color:O}}>2025-26 CHAMP</div><div className="pot-val">🏆 Rippe</div><div className="pot-sub">369 wins · by 38 · $150</div></div>
-    <div className="pot" style=${{background:"#FFFBEB",borderColor:"#FDE68A"}}><div className="pot-kicker" style=${{color:"#B45309"}}>2026 CUP BET</div><div className="pot-val">🥤 Swag</div><div className="pot-sub" style=${{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"}}><${Tm} name="Hurricanes" sz=${14} /> def. Golden Knights 4-2 · $75</div></div>
+    <div className="pot" style=${{background:LO,borderColor:"#BFDBFE"}}><div className="pot-kicker" style=${{color:O}}>2025-26 CHAMP</div><div className="pot-val">🏆 Rippe</div><div className="pot-sub">369 wins · by 38</div></div>
+    <div className="pot" style=${{background:"#FFFBEB",borderColor:"#FDE68A"}}><div className="pot-kicker" style=${{color:"#B45309"}}>2026 CUP</div><div className="pot-val">🥤 Swag</div><div className="pot-sub" style=${{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"}}><${Tm} name="Hurricanes" sz=${14} /> def. Golden Knights 4-2</div></div>
    </div>
    <${Cd} s=${{marginBottom:16}}><${Hd} r="FINAL">2025-26 FINAL STANDINGS</${Hd}>
     ${HIST.mgrs.map(function(m,i){return html`<div key=${m.name} style=${{padding:"12px 16px",borderTop:i?"1px solid #F3F4F6":"none",background:i===0?LO:"#fff"}}>
@@ -812,7 +811,7 @@ function App(){
 
   ${tab==="rules"?html`<div style=${{animation:"fadeIn .25s"}}><${Cd} s=${{marginBottom:16}}><${Hd}>RULES</${Hd}><div style=${{padding:"16px"}}>
    <div style=${Object.assign({fontSize:16,fontWeight:900,marginBottom:12},serif)}>WINS DECIDE IT</div>
-   ${[["THE GAME","4 managers, 8 NHL teams each. Most regular-season wins takes the league."],["DRAFT","Snake, 8 rounds, all 32 teams. Order: Gainzy, Gallup, Swaggy, Rippe."],["SCORING","Regulation, overtime, and shootout wins count as 1. Losses count as 0."],["TIEBREAKER","Tied on wins, the best single team wins it."],["SEASON POT","$50 in. Most wins takes $150."],["CUP BET","$25 in. Draft the Cup champion, take $75."]].map(function(x){return html`<div key=${x[0]} style=${{marginBottom:12}}><div style=${{fontSize:12,fontWeight:800,color:O,letterSpacing:".06em"}}>${x[0]}</div><div style=${{fontSize:14,lineHeight:1.5}}>${x[1]}</div></div>`})}
+   ${[["THE GAME","4 managers, 8 NHL teams each. Most regular-season wins takes the league."],["DRAFT","Snake, 8 rounds, all 32 teams. Order: Gainzy, Gallup, Swaggy, Rippe."],["SCORING","Regulation, overtime, and shootout wins count as 1. Losses count as 0."],["TIEBREAKER","Tied on wins, the best single team wins it."],["CUP","Each manager drafts one team to win the Stanley Cup."]].map(function(x){return html`<div key=${x[0]} style=${{marginBottom:12}}><div style=${{fontSize:12,fontWeight:800,color:O,letterSpacing:".06em"}}>${x[0]}</div><div style=${{fontSize:14,lineHeight:1.5}}>${x[1]}</div></div>`})}
   </div></${Cd}></div>`:null}
  </div>
  ${viewReady?html`<div className="footer">NHL Team League ${SEASON} · Est. 2025 · Champ: Rippe · Cup: Swag</div>`:null}
