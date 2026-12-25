@@ -62,10 +62,17 @@ h1{color:#fff;font-size:28px;font-weight:900;line-height:1.1;font-family:'Playfa
 .tabs button{color:#fffc;background:transparent;padding:10px 14px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;min-height:44px;white-space:nowrap}
 .tabs button.on{background:#2563EB;color:#fff}
 .cnt{max-width:1060;margin:0 auto;padding:14px}
-.status{background:linear-gradient(90deg,#1F2937,#374151);border-radius:8px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;min-height:68px}
+.status{height:36px;background:#fff;border:1px solid #E5E7EB;border-radius:8px;padding:0 12px;margin-bottom:12px;display:flex;align-items:center;gap:10px;min-width:0}
+.status-left,.status-right{flex:none;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#1F2937;white-space:nowrap}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#15803D;flex:none}
+.status-dot.snap{background:#B45309}
+.status-dot.final{background:#2563EB}
+.status-mid{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.status-track{flex:1;min-width:36px;height:4px;background:#E5E7EB;border-radius:4px;overflow:hidden}
+.status-fill{height:100%;background:#2563EB;border-radius:4px}
+.status-pct{flex:none;font-size:12px;font-weight:800;color:#2563EB;white-space:nowrap}
+.status-right{color:#4B5563;font-weight:700}
 .pill{display:inline-block;font-size:12px;font-weight:800;color:#fff;padding:4px 10px;border-radius:4px;letter-spacing:.06em}
-.status-line{font-size:13px;font-weight:800;color:#fff}
-.status-sub{font-size:12px;font-weight:700;color:#fff;opacity:.92;min-height:15px}
 .alert{background:#FEF3C7;border:1px solid #F59E0B;border-radius:8px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .alert strong{display:block;font-size:14px;color:#92400E}
 .alert p{font-size:13px;color:#78350F;line-height:1.45;margin-top:4px;max-width:680px}
@@ -209,11 +216,15 @@ h1{font-size:22px}
 .cnt{padding:12px 10px}
 .prizes{flex-direction:column}
 .st{table-layout:fixed;width:100%}
-.st td:nth-child(6),.st th:nth-child(6),.st td:nth-child(7),.st th:nth-child(7){display:none}
-.st th:nth-child(1),.st td:nth-child(1){width:28px}
-.st th:nth-child(3),.st td:nth-child(3){width:58px}
-.st th:nth-child(4),.st td:nth-child(4){width:36px}
-.st th:nth-child(5),.st td:nth-child(5){width:42px}
+.st td:nth-child(7),.st th:nth-child(7){display:none}
+.st th:nth-child(1),.st td:nth-child(1){width:24px}
+.st th:nth-child(3),.st td:nth-child(3){width:46px}
+.st th:nth-child(4),.st td:nth-child(4){width:32px}
+.st th:nth-child(5),.st td:nth-child(5){width:36px}
+.st th:nth-child(6),.st td:nth-child(6){width:40px}
+.status{padding:0 8px;gap:6px}
+.status-left,.status-right,.status-pct{font-size:11px}
+.status-gp{display:none}
 .st th,.st td{padding:8px 4px}
 .rosters,.divs,.two{grid-template-columns:1fr!important}
 .draft-scroll,.nhl-d{display:none!important}

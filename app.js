@@ -183,6 +183,12 @@ function dataIsFinal(o,now){
  if(t>REG_SEASON_NIGHT_END)return true;
  return everyTeamDone(o);
 }
+function shortStamp(v){
+ if(v==null||v==="")return "";
+ var d=new Date(v);
+ if(isNaN(d.getTime()))return String(v);
+ return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+}
 function stamp(v){
  if(v==null||v==="")return "";
  var d=new Date(v);
@@ -392,8 +398,6 @@ function App(){
  var rc=rcState[0],setRc=rcState[1];
  var srcState=h({phase:"checking",trusted:!!boot,at:boot?boot.at:"",error:null});
  var src=srcState[0],setSrc=srcState[1];
- var boostState=h({});
- var boost=boostState[0],setBoost=boostState[1];
  var metricState=h("wins");
  var metric=metricState[0],setMetric=metricState[1];
  var shareState=h("idle");
@@ -505,9 +509,8 @@ function App(){
  var mgrs=MNAMES.map(function(n,i){
   var teams=ROSTERS[i],tw=0,g=0,bt="",bw=-1,diff=0;
   teams.forEach(function(x){var v=rec(x);tw+=v.w;g+=gp(x);diff+=v.gf-v.ga;if(v.w>bw){bw=v.w;bt=x}});
-  var pace=g>0?Math.round(tw/g*GAMES*8):0;
-  var extra=boost[n]||0;
-  return {name:n,teams:teams,tw:tw,gp:g,bt:bt,bw:bw,diff:diff,pace:pace,proj:pace+extra};
+  var pace=g>0?Math.round(tw/g*GAMES*8):null;
+  return {name:n,teams:teams,tw:tw,gp:g,bt:bt,bw:bw,diff:diff,pace:pace};
  });
  var ranked=[].concat(mgrs).sort(function(a,b){return b.tw-a.tw||b.bw-a.bw});
  var champs=ranked.filter(function(m){return m.tw===ranked[0].tw&&m.bw===ranked[0].bw});
@@ -597,13 +600,9 @@ function App(){
   :(src.phase==="final"||locked)?["FINAL",O]
   :src.phase==="live"?["LIVE",GR]
   :["CHECKING",O];
- var sub=src.phase==="checking"&&!src.error?(src.trusted?"Updated "+stamp(src.at)+" · checking":"Checking ESPN")
-  :!src.trusted?"Snapshot · "+BASE_DATE
-  :src.error?("Updated "+stamp(src.at))
-  :(src.phase==="final"||locked)?("Updated "+stamp(src.at))
-  :src.phase==="live"?("Updated "+stamp(src.at)+" · every 5 min")
-  :("As of "+stamp(src.at));
- var seasonLine=locked?"Season final":(calendarFinal&&!src.trusted?"Season over · standings unavailable":"Regular season");
+ var avgGp=Math.round(totalGP/32*10)/10;
+ var stripWhen=!src.trusted?BASE_DATE:("Updated "+shortStamp(src.at));
+ var dotClass=badge[0]==="LIVE"?"status-dot":badge[0]==="FINAL"?"status-dot final":"status-dot snap";
  var alertCopy=!src.error?null:!src.trusted
   ?{title:"Standings unavailable",body:src.error==="season"
     ?"ESPN sent the wrong season. Showing the "+BASE_DATE+" snapshot."
@@ -655,15 +654,13 @@ function App(){
   <div className="ticker-edge right" aria-hidden="true"></div>
  </div>`:null}
  <div className="cnt">
-  ${viewReady?html`<div className="status" data-phase=${src.phase} data-locked=${locked?"1":"0"} data-error=${src.error||""}>
-   <div style=${{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
-    <span className="pill" style=${{background:badge[1]}}>${badge[0]}</span>
-    <span className="status-line">${seasonLine}</span>
+  ${viewReady?html`<div className="status" data-phase=${src.phase} data-locked=${locked?"1":"0"} data-error=${src.error||""} role="status">
+   <div className="status-left"><span className=${dotClass} aria-hidden="true"></span><span>${badge[0]} · ${SEASON}</span></div>
+   <div className="status-mid">
+    <div className="status-track" role="progressbar" aria-label="Season progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(progress)}><div className="status-fill" style=${{width:progress+"%"}}></div></div>
+    <span className="status-pct">${progress.toFixed(1)}%<span className="status-gp"> · ${avgGp} GP</span></span>
    </div>
-   <div style=${{display:"flex",alignItems:"center",gap:8}}>
-    <span className="status-sub">${sub}</span>
-    ${badge[0]==="LIVE"?html`<span style=${{display:"inline-block",width:8,height:8,borderRadius:"50%",background:"#4ADE80",animation:"pulse 2s infinite"}}></span>`:null}
-   </div>
+   <div className="status-right">${stripWhen}</div>
   </div>`:null}
   ${viewReady&&alertCopy?html`<div className="alert" role="alert"><div><strong>${alertCopy.title}</strong><p>${alertCopy.body}</p></div><button type="button" className="retry-btn" onClick=${retry}>Retry</button></div>`:null}
   ${viewReady&&locked?html`<div className="champ">
@@ -677,13 +674,6 @@ function App(){
    <div className="prizes">
     ${[["Season","$150","$50 in · most wins"],["Stanley Cup","$75","$25 in · own the Cup"],["Leader",ranked[0].name,ranked[0].tw+" wins"]].map(function(x){return html`<div className="pot" key=${x[0]}><div className="pot-kicker">${x[0]}</div><div className="pot-val">${x[1]}</div><div className="pot-sub">${x[2]}</div></div>`})}
    </div>
-   <${Cd} s=${{marginBottom:16}}><div style=${{padding:"12px 16px"}}>
-    <div style=${{display:"flex",justifyContent:"space-between",gap:8,marginBottom:6}}>
-     <span className="lbl" style=${{fontWeight:800,letterSpacing:".04em"}}>SEASON PROGRESS</span>
-     <span className="lbl" style=${{fontWeight:800,color:O}}>${progress.toFixed(1)}% · ${Math.round(totalGP/32*10)/10} avg GP</span>
-    </div>
-    <div style=${{background:"#E5E7EB",borderRadius:10,height:8,overflow:"hidden"}}><div style=${{background:O,width:progress+"%",height:"100%",borderRadius:10}}></div></div>
-   </div></${Cd}>
    <div className="metric" style=${{marginBottom:10}}>
     <div className="metric-note"><span>Wins set the rank. </span><span>Win % is unofficial.</span></div>
     <button type="button" className=${"metric-btn"+(metric==="wins"?" on":"")} aria-pressed=${metric==="wins"?"true":"false"} onClick=${function(){setMetric("wins")}}>Total wins</button>
@@ -707,7 +697,7 @@ function App(){
        <td className="wins" data-wins=${m.tw} data-pct=${pct} style=${Object.assign({textAlign:"center",fontWeight:900,fontSize:18},serif)}>${metric==="pct"?pct:m.tw}</td>
        <td className="gb" style=${{textAlign:"center",fontSize:13,color:i===0?GY:RD,fontWeight:800}}>${i===0?"-":topW-m.tw}</td>
        <td className="gp" style=${{textAlign:"center",fontSize:13}}>${m.gp}</td>
-       <td style=${{textAlign:"center",fontSize:13,fontWeight:800,color:O}}>${m.pace}</td>
+       <td className="pace" style=${{textAlign:"center",fontSize:13,fontWeight:800,color:O}}>${m.pace==null?"—":m.pace}</td>
        <td style=${{textAlign:"center",fontSize:13,fontWeight:800,color:m.diff>=0?GR:RD}}>${m.diff>0?"+":""}${m.diff}</td>
        <td className="top-team" data-team=${m.bt} data-best=${m.bw} style=${{fontSize:13}}><${Tm} name=${m.bt} sz=${14} elim=${isElim(m.bt)} /> <span style=${{color:GY}}>${m.bw}W</span></td>
       </tr>`})}</tbody></table>
@@ -730,15 +720,6 @@ function App(){
     <${Cd}><${Hd} r="W3+">🔥 HOT STREAKS</${Hd}><div style=${{padding:"8px 14px"}}>${hot.length===0?html`<div className="lbl" style=${{color:GY,padding:6}}>No 3-win streaks.</div>`:hot.slice(0,6).map(function(x){return html`<div key=${x.t} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid #F3F4F6",fontSize:13}}><${Tm} name=${x.t} elim=${isElim(x.t)} /><span style=${{display:"flex",gap:6,alignItems:"center"}}><span style=${{color:O}}>${x.m}</span><${Stk} v=${x.v.stk} /></span></div>`})}</div></${Cd}>
     <${Cd}><${Hd} r="L3+">🧊 ICE COLD</${Hd}><div style=${{padding:"8px 14px"}}>${cold.length===0?html`<div className="lbl" style=${{color:GY,padding:6}}>No 3-loss streaks.</div>`:cold.slice(0,6).map(function(x){return html`<div key=${x.t} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid #F3F4F6",fontSize:13}}><${Tm} name=${x.t} elim=${isElim(x.t)} /><span style=${{display:"flex",gap:6,alignItems:"center"}}><span style=${{color:O}}>${x.m}</span><${Stk} v=${x.v.stk} /></span></div>`})}</div></${Cd}>
    </div>
-   <${Cd} s=${{marginBottom:16}}><${Hd} r="SLIDE">WHAT-IF · FINAL WINS</${Hd}><div style=${{padding:"14px 16px"}}>
-    <div className="lbl" style=${{color:GY,marginBottom:12}}>Pace over 672 games (8 × 84). Slide to add or subtract wins.</div>
-    ${[].concat(mgrs).sort(function(a,b){return b.proj-a.proj}).map(function(m,i){var mx=Math.max.apply(null,mgrs.map(function(z){return z.proj}))||1;return html`<div key=${m.name} style=${{marginBottom:12}}>
-     <div style=${{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:13,marginBottom:4}}><span style=${{display:"inline-flex",alignItems:"center",gap:6,fontWeight:800}}><${Crest} name=${m.name} sz=${18} />${i===0?"👑 ":""}${m.name}</span><span style=${Object.assign({fontWeight:900,color:i===0?O:N,fontSize:16},serif)}>${m.proj}</span></div>
-     <div style=${{background:"#E5E7EB",borderRadius:6,height:6,marginBottom:6}}><div style=${{width:Math.max(0,m.proj/mx*100)+"%",height:"100%",borderRadius:6,background:i===0?O:"#6B7280"}}></div></div>
-     <input type="range" min="-40" max="40" value=${boost[m.name]||0} aria-label=${"Adjust "+m.name} onChange=${function(e){var v=+e.target.value;setBoost(function(b){var n=Object.assign({},b);n[m.name]=v;return n})}} style=${{width:"100%",accentColor:O}} />
-    </div>`})}
-    <button type="button" className="reset-btn" onClick=${function(){setBoost({})}}>RESET</button>
-   </div></${Cd}>
    <${Cd} s=${{marginBottom:16}}><${Hd} r="$75 POT">STANLEY CUP CHAMPION</${Hd}><div style=${{padding:"12px 16px"}}>
     <div className="lbl" style=${{color:GY,marginBottom:10}}>Own the Cup, take the $75. Top team by wins:</div>
     ${ranked.map(function(m){var top=[].concat(m.teams).sort(function(a,b){return rec(b).w-rec(a).w||gp(a)-gp(b)})[0];var v=rec(top);return html`<div key=${m.name} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"7px 0",borderBottom:"1px solid #F3F4F6",fontSize:13}}><span style=${{fontWeight:800,display:"inline-flex",alignItems:"center",gap:6,minWidth:90}}><${Crest} name=${m.name} sz=${18} />${m.name}</span><${Tm} name=${top} elim=${isElim(top)} /><span style=${Object.assign({fontWeight:900,fontSize:16},serif)}>${v.w} <span style=${{fontSize:12,color:GY,fontFamily:"inherit"}}>WINS</span></span></div>`})}
