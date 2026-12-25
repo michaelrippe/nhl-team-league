@@ -427,6 +427,8 @@ function App(){
  var src=srcState[0],setSrc=srcState[1];
  var metricState=h("wins");
  var metric=metricState[0],setMetric=metricState[1];
+ var focusState=h("");
+ var focusMgr=focusState[0],setFocusMgr=focusState[1];
  var shareState=h("idle");
  var sharePhase=shareState[0],setShare=shareState[1];
  var tickState=h({games:[],live:false,day:"",label:""});
@@ -540,6 +542,49 @@ function App(){
   return {name:n,teams:teams,tw:tw,gp:g,bt:bt,bw:bw,diff:diff,pace:pace};
  });
  var ranked=[].concat(mgrs).sort(function(a,b){return b.tw-a.tw||b.bw-a.bw});
+ var todayGames=tick.day==="today"?tick.games:[];
+ var todayWins={};MNAMES.forEach(function(n){todayWins[n]=0});
+ todayGames.forEach(function(g){
+  if(g.state!=="post")return;
+  var aw=Number(g.awayScore),hw=Number(g.homeScore);
+  if(!isFinite(aw)||!isFinite(hw)||aw===hw)return;
+  var winner=aw>hw?g.away:g.home;
+  if(OWNER[winner])todayWins[OWNER[winner]]+=1;
+ });
+ var prior=mgrs.map(function(m){
+  var lost=todayWins[m.name]||0;
+  var bw=m.bw;
+  if(lost&&todayGames.some(function(g){return g.state==="post"&&((g.away===m.bt&&Number(g.awayScore)>Number(g.homeScore))||(g.home===m.bt&&Number(g.homeScore)>Number(g.awayScore)))}))bw-=1;
+  return {name:m.name,tw:m.tw-lost,bw:bw};
+ }).sort(function(a,b){return b.tw-a.tw||b.bw-a.bw});
+ var priorRank={};prior.forEach(function(m,i){priorRank[m.name]=i+1});
+ var DIVS={Atlantic:["Bruins","Sabres","Red Wings","Panthers","Canadiens","Senators","Lightning","Maple Leafs"],Metropolitan:["Hurricanes","Blue Jackets","Devils","Islanders","Rangers","Flyers","Penguins","Capitals"],Central:["Mammoth","Blackhawks","Avalanche","Stars","Wild","Predators","Blues","Jets"],Pacific:["Ducks","Flames","Oilers","Kings","Sharks","Kraken","Canucks","Golden Knights"]};
+ var CONFS={East:DIVS.Atlantic.concat(DIVS.Metropolitan),West:DIVS.Central.concat(DIVS.Pacific)};
+ function edgeBadges(groups,label){
+  var out={};MNAMES.forEach(function(n){out[n]=[]});
+  Object.keys(groups).forEach(function(name){
+   var best="",bw=-1,tie=false;
+   MNAMES.forEach(function(mgr){
+    var w=0;ROSTERS[MNAMES.indexOf(mgr)].forEach(function(t){if(groups[name].indexOf(t)>=0)w+=rec(t).w});
+    if(w>bw){bw=w;best=mgr;tie=false}else if(w===bw&&w>0)tie=true;
+   });
+   if(best&&bw>0&&!tie)out[best].push(label+" · "+name);
+  });
+  return out;
+ }
+ var divEdge=edgeBadges(DIVS,"Division");
+ var confEdge=edgeBadges(CONFS,"Conference");
+ var topSingle=[].concat(mgrs).sort(function(a,b){return b.bw-a.bw})[0];
+ var paceLead=mgrs.filter(function(m){return m.pace!=null}).sort(function(a,b){return b.pace-a.pace})[0];
+ var milestones={};MNAMES.forEach(function(n){milestones[n]=[]});
+ mgrs.forEach(function(m){
+  [50,100,150].forEach(function(mark){if(m.tw>=mark)milestones[m.name].push(mark+"W")});
+  if(topSingle&&m.name===topSingle.name&&m.bw>0)milestones[m.name].push("Top team · "+m.bt);
+  if(paceLead&&m.name===paceLead.name)milestones[m.name].push("Pace leader");
+  milestones[m.name]=milestones[m.name].concat(divEdge[m.name],confEdge[m.name]);
+ });
+ var focusGames=focusMgr?tick.games.filter(function(g){return OWNER[g.away]===focusMgr||OWNER[g.home]===focusMgr}):[];
+ var rootTitle=tick.day==="next"?"Next Up for "+focusMgr:tick.day==="recent"?"Recent Finals for "+focusMgr:"Today's Games for "+focusMgr;
  var champs=ranked.filter(function(m){return m.tw===ranked[0].tw&&m.bw===ranked[0].bw});
  var topW=ranked[0].tw;
  var totalGP=mgrs.reduce(function(a,m){return a+m.gp},0);
@@ -671,7 +716,8 @@ function App(){
      var awayOwn=OWNER[g.away]?CREST[OWNER[g.away]]:null;
      var homeOwn=OWNER[g.home]?CREST[OWNER[g.home]]:null;
      var spoken=(g.awayScore!==""?g.away+" "+g.awayScore+" at "+g.home+" "+g.homeScore:g.away+" at "+g.home)+", "+g.label;
-     return html`<span className="tick-game" key=${g.id+"-"+copy} role="group" aria-label=${spoken} data-away=${g.away} data-home=${g.home} data-state=${g.state}>
+     var mine=focusMgr&&(OWNER[g.away]===focusMgr||OWNER[g.home]===focusMgr);
+     return html`<span className=${"tick-game"+(focusMgr?(mine?" is-hot":" is-dim"):"")} key=${g.id+"-"+copy} role="group" aria-label=${spoken} data-away=${g.away} data-home=${g.home} data-state=${g.state}>
      <span className=${"tick-side"+(awayOwn?" owned":"")} data-owner=${OWNER[g.away]||""} style=${awayOwn?{"--tick":awayOwn.fill,"--tick-ink":awayOwn.ink}:{}}>
       <span className="tick-mark"><${TeamLogo} name=${g.away} sz=${20} eager=${true} /></span>
       ${g.awayScore!==""?html`<span className="tick-score">${g.awayScore}</span>`:null}
@@ -700,6 +746,14 @@ function App(){
   </div>`:null}
 
   ${tab==="standings"?(!viewReady?loading():html`<div style=${{animation:"fadeIn .25s"}}>
+   <div className="mgr-filter" role="toolbar" aria-label="Filter by manager">
+    <button type="button" className=${focusMgr?"":"on"} aria-pressed=${focusMgr?"false":"true"} onClick=${function(){setFocusMgr("")}}>All</button>
+    ${MNAMES.map(function(n){return html`<button type="button" key=${n} className=${focusMgr===n?"on":""} aria-pressed=${focusMgr===n?"true":"false"} onClick=${function(){setFocusMgr(n)}}><${Crest} name=${n} sz=${16} />${n}</button>`})}
+   </div>
+   ${focusMgr?html`<div className="rooting">
+    <div className="rooting-h"><span>${rootTitle}</span><button type="button" onClick=${function(){setFocusMgr("")}}>All</button></div>
+    ${focusGames.length?focusGames.map(function(g){var opp=OWNER[g.away]===focusMgr?g.home:g.away;var mine=OWNER[g.away]===focusMgr?g.away:g.home;var score=g.state==="pre"?g.label:(g.awayScore+"–"+g.homeScore+" · "+g.label);return html`<div className="root-game" key=${g.id}><span>${mine} vs ${opp}</span><span>${score}</span></div>`}):html`<div className="lbl" style=${{color:GY}}>No games for ${focusMgr} on this slate.</div>`}
+   </div>`:null}
    <div className="metric" style=${{marginBottom:10}}>
     <div className="metric-note"><span>Wins set the rank. </span><span>Win % is unofficial.</span></div>
     <button type="button" className=${"metric-btn"+(metric==="wins"?" on":"")} aria-pressed=${metric==="wins"?"true":"false"} onClick=${function(){setMetric("wins")}}>Total wins</button>
@@ -713,8 +767,8 @@ function App(){
      </div>
      ${sharePhase==="error"?html`<div className="lbl" style=${{background:"#FEF3C7",color:"#92400E",padding:"8px 16px"}}>Couldn't save the image. Try again.</div>`:null}
      <div style=${{overflowX:"auto"}}>
-      <table className="st"><thead><tr style=${{background:LN}}>${["#","MGR",metric==="pct"?"WIN %":"WINS","GB","GP","PACE","GOAL DIFF","TOP TEAM"].map(function(hh){return html`<th key=${hh} style=${{color:hh==="WINS"||hh==="WIN %" ?GR:hh==="PACE"?O:N,textAlign:hh==="MGR"||hh==="TOP TEAM"?"left":"center"}}>${hh}</th>`})}</tr></thead>
-      <tbody>${ranked.map(function(m,i){var pct=fmtPct(m.tw,m.gp);return html`<tr key=${m.name} data-mgr=${m.name} style=${{background:i===0?LO:i%2===0?"#FAFAFA":"#fff",borderTop:"1px solid #F3F4F6"}}>
+      <table className="st"><thead><tr style=${{background:LN}}>${["#","MGR","MOVE",metric==="pct"?"WIN %":"WINS","PACE","GB"].map(function(hh){return html`<th key=${hh} style=${{color:hh==="WINS"||hh==="WIN %" ?GR:hh==="PACE"?O:N,textAlign:hh==="MGR"?"left":"center"}}>${hh}</th>`})}</tr></thead>
+      <tbody>${ranked.map(function(m,i){var pct=fmtPct(m.tw,m.gp);var mv=(priorRank[m.name]||i+1)-(i+1);var move=mv>0?"▲"+mv:mv<0?"▼"+(-mv):"—";return html`<tr key=${m.name} data-mgr=${m.name} style=${{background:i===0?LO:i%2===0?"#FAFAFA":"#fff",borderTop:"1px solid #F3F4F6"}}>
        <td style=${Object.assign({textAlign:"center",fontWeight:800,fontSize:15,color:i===0?O:N},serif)}>${i+1}</td>
        <td>
         <div className="mgr-line">
@@ -722,15 +776,16 @@ function App(){
          ${badges[m.name].length?html`<div className="mgr-badges">${badges[m.name].map(function(b){return html`<span className="badge" key=${b.full} title=${b.full}><span className="badge-long">${b.full}</span><span className="badge-short">${b.short}</span></span>`})}</div>`:null}
         </div>
        </td>
-       <td className="wins" data-wins=${m.tw} data-pct=${pct} style=${Object.assign({textAlign:"center",fontWeight:900,fontSize:18},serif)}>${metric==="pct"?pct:m.tw}</td>
-       <td className="gb" style=${{textAlign:"center",fontSize:13,color:i===0?GY:RD,fontWeight:800}}>${i===0?"-":topW-m.tw}</td>
-       <td className="gp" style=${{textAlign:"center",fontSize:13}}>${m.gp}</td>
+       <td className=${mv>0?"move-up":mv<0?"move-down":""} style=${{textAlign:"center",fontSize:13,fontWeight:800}}>${move}</td>
+       <td className="wins" data-wins=${m.tw} data-pct=${pct} style=${Object.assign({textAlign:"center",fontWeight:900,fontSize:18},serif)}>${metric==="pct"?pct:m.tw}${todayWins[m.name]?html`<span className="win-delta">+${todayWins[m.name]}</span>`:null}</td>
        <td className="pace" style=${{textAlign:"center",fontSize:13,fontWeight:800,color:O}}>${m.pace==null?"—":m.pace}</td>
-       <td style=${{textAlign:"center",fontSize:13,fontWeight:800,color:m.diff>=0?GR:RD}}>${m.diff>0?"+":""}${m.diff}</td>
-       <td className="top-team" data-team=${m.bt} data-best=${m.bw} style=${{fontSize:13}}><${Tm} name=${m.bt} sz=${14} elim=${isElim(m.bt)} /> <span style=${{color:GY}}>${m.bw}W</span></td>
+       <td className="gb" style=${{textAlign:"center",fontSize:13,color:i===0?GY:RD,fontWeight:800}}>${i===0?"-":topW-m.tw}</td>
       </tr>`})}</tbody></table>
      </div>
     </div>
+   </${Cd}>
+   <${Cd} s=${{marginBottom:16}}><${Hd}>MILESTONE BADGES</${Hd}>
+    ${ranked.map(function(m){return html`<div className="mile-row" key=${m.name}><${Crest} name=${m.name} sz=${20} /><div><div style=${{fontWeight:800,fontSize:13,marginBottom:4}}>${m.name}</div><div className="mile-badges">${milestones[m.name].length?milestones[m.name].map(function(b){return html`<span className="badge" key=${b}>${b}</span>`}):html`<span className="lbl" style=${{color:GY}}>No milestones yet.</span>`}</div></div></div>`})}
    </${Cd}>
    ${tieNote?html`<p className="tiebreak">${tieNote}</p>`:null}
    ${showHow?html`<${Cd} s=${{marginBottom:16}}><${Hd} r="ESPN">HOW YOU WON IT</${Hd}><div style=${{padding:"8px 16px 14px"}}>
@@ -843,7 +898,7 @@ function App(){
    ${[["THE GAME","4 managers, 8 NHL teams each. Most regular-season wins takes the league."],["DRAFT","Snake, 8 rounds, all 32 teams. Order: Gainzy, Gallup, Swaggy, Rippe."],["SCORING","Regulation, overtime, and shootout wins count as 1. Losses count as 0."],["TIEBREAKER","Tied on wins, the best single team wins it."],["CUP","Each manager drafts one team to win the Stanley Cup."]].map(function(x){return html`<div key=${x[0]} style=${{marginBottom:12}}><div style=${{fontSize:12,fontWeight:800,color:O,letterSpacing:".06em"}}>${x[0]}</div><div style=${{fontSize:14,lineHeight:1.5}}>${x[1]}</div></div>`})}
   </div></${Cd}></div>`:null}
  </div>
- ${viewReady?html`<div className="footer">NHL Team League ${SEASON} · Est. 2025 · Champ: Rippe · Cup: Swag</div>`:null}
+ ${viewReady?html`<div className="footer">Team League · playteamleague.com · Live via ESPN</div>`:null}
  </div>`}
 </div>`;
 }
