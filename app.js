@@ -542,10 +542,10 @@ function App(){
  var hot=all.filter(function(x){return /^W([3-9]|\d\d)$/.test(x.v.stk)}).sort(function(a,b){return parseInt(b.v.stk.slice(1),10)-parseInt(a.v.stk.slice(1),10)});
  var cold=all.filter(function(x){return /^L([3-9]|\d\d)$/.test(x.v.stk)}).sort(function(a,b){return parseInt(b.v.stk.slice(1),10)-parseInt(a.v.stk.slice(1),10)});
  var best=[].concat(all).sort(function(a,b){return b.v.w-a.v.w})[0];
- if(board&&best&&best.v.w>0)badges[best.m].push("Sniper · "+best.t+" "+best.v.w+"W");
- if(board)ranked.forEach(function(m){var hc=hot.filter(function(x){return x.m===m.name}).length;if(hc>=2)badges[m.name].push("On Fire · "+hc+" hot teams")});
+ if(board&&best&&best.v.w>0)badges[best.m].push({full:"Sniper · "+best.t+" "+best.v.w+"W",short:"Sniper"});
+ if(board)ranked.forEach(function(m){var hc=hot.filter(function(x){return x.m===m.name}).length;if(hc>=2)badges[m.name].push({full:"On Fire · "+hc+" hot teams",short:"On Fire"})});
  var mostDiff=[].concat(mgrs).sort(function(a,b){return b.diff-a.diff})[0];
- if(board&&mostDiff&&mostDiff.diff>0)badges[mostDiff.name].push("Goal Machine · +"+mostDiff.diff);
+ if(board&&mostDiff&&mostDiff.diff>0)badges[mostDiff.name].push({full:"Goal Machine · +"+mostDiff.diff,short:"+"+mostDiff.diff});
 
  function howWon(m){
   var rw=0,ot=0,so=0;
@@ -627,6 +627,7 @@ function App(){
  function loading(){return html`<div className="loading" role="status"><strong>Loading standings</strong><p>Checking ESPN…</p></div>`}
 
  return html`<div>
+ ${!tickReady?html`<div className="cnt">${loading()}</div>`:html`<div>
  ${tick.games.length?html`<div className=${"ticker-wrap"+(tickPaused?" is-paused":"")} data-ticker="1" data-ticker-day=${tick.day} data-ticker-live=${tick.live?"1":"0"} role="region" aria-label="NHL scores" onPointerDown=${function(e){if(e.pointerType==="touch")setTickPaused(true)}} onPointerUp=${function(e){if(e.pointerType==="touch")setTickPaused(false)}} onPointerCancel=${function(){setTickPaused(false)}} onPointerLeave=${function(e){if(e.pointerType==="touch")setTickPaused(false)}}>
   <div className="ticker-edge left" aria-hidden="true"></div>
   <div className="ticker-track" ref=${tickRef} data-loop=${reduceMotion?"1":"2"}>
@@ -654,7 +655,7 @@ function App(){
   <div className="ticker-edge right" aria-hidden="true"></div>
  </div>`:null}
  <div className="cnt">
-  <div className="status" data-phase=${src.phase} data-locked=${locked?"1":"0"} data-error=${src.error||""}>
+  ${viewReady?html`<div className="status" data-phase=${src.phase} data-locked=${locked?"1":"0"} data-error=${src.error||""}>
    <div style=${{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
     <span className="pill" style=${{background:badge[1]}}>${badge[0]}</span>
     <span className="status-line">${seasonLine}</span>
@@ -663,9 +664,9 @@ function App(){
     <span className="status-sub">${sub}</span>
     ${badge[0]==="LIVE"?html`<span style=${{display:"inline-block",width:8,height:8,borderRadius:"50%",background:"#4ADE80",animation:"pulse 2s infinite"}}></span>`:null}
    </div>
-  </div>
-  ${alertCopy?html`<div className="alert" role="alert"><div><strong>${alertCopy.title}</strong><p>${alertCopy.body}</p></div><button type="button" className="retry-btn" onClick=${retry}>Retry</button></div>`:null}
-  ${locked?html`<div className="champ">
+  </div>`:null}
+  ${viewReady&&alertCopy?html`<div className="alert" role="alert"><div><strong>${alertCopy.title}</strong><p>${alertCopy.body}</p></div><button type="button" className="retry-btn" onClick=${retry}>Retry</button></div>`:null}
+  ${viewReady&&locked?html`<div className="champ">
    <div className="eyebrow">2026-27 Season Final</div>
    <div className="who"><${Crest} name=${champs[0].name} sz=${32} />${champLabel(champs)}</div>
    <div className="sub">${champs.length>1?"Co-champions":"League champion"} · ${champs[0].tw} wins</div>
@@ -701,7 +702,7 @@ function App(){
        <td style=${Object.assign({textAlign:"center",fontWeight:800,fontSize:15,color:i===0?O:N},serif)}>${i+1}</td>
        <td>
         <div className="mgr-name"><${Crest} name=${m.name} sz=${24} /><div style=${{fontWeight:800,fontSize:14}}>${m.name}${m.name===CHAMPS.reg?html`<span title="Defending champ" style=${{marginLeft:4}}>🏆</span>`:null}</div></div>
-        ${badges[m.name].length?html`<div style=${{display:"flex",gap:4,flexWrap:"wrap",marginTop:4}}>${badges[m.name].map(function(b){return html`<span className="badge" key=${b}>${b}</span>`})}</div>`:null}
+        ${badges[m.name].length?html`<div className="mgr-badges">${badges[m.name].map(function(b){return html`<span className="badge" key=${b.full} title=${b.full}><span className="badge-long">${b.full}</span><span className="badge-short">${b.short}</span></span>`})}</div>`:null}
        </td>
        <td className="wins" data-wins=${m.tw} data-pct=${pct} style=${Object.assign({textAlign:"center",fontWeight:900,fontSize:18},serif)}>${metric==="pct"?pct:m.tw}</td>
        <td className="gb" style=${{textAlign:"center",fontSize:13,color:i===0?GY:RD,fontWeight:800}}>${i===0?"-":topW-m.tw}</td>
@@ -834,6 +835,7 @@ function App(){
   </div></${Cd}></div>`:null}
  </div>
  ${viewReady?html`<div className="footer">NHL Team League ${SEASON} · Est. 2025 · Champ: Rippe · Cup: Swag</div>`:null}
+ </div>`}
 </div>`;
 }
 if(!window.htm||!window.React||!window.ReactDOM){
