@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1F2937">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NHL Team League">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>NHL Team League 2026 Free Friends Draft</title>
 <meta name="description" content="Play the free NHL friends draft. Four managers pick all 32 teams and the most regular season wins takes the league. Live standings, no entry fee, no prizes.">
 <link rel="canonical" href="https://nhl.playteamleague.com/">
@@ -30,7 +35,7 @@
 <link rel="preconnect" href="https://mlbtl26-default-rtdb.firebaseio.com" crossorigin>
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" as="script" crossorigin>
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" as="script" crossorigin>
-<link rel="preload" href="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js" as="script" crossorigin>
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js" as="script" crossorigin integrity="sha384-toVdrLSMaw7Y55MowcKqkmFL/Ek6Sky62NOk0b5sDDZBu2wcoPyyQUt9unDVjXhL">
 <link rel="preload" href="/app.js" as="script" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800;900&family=Playfair+Display:wght@700;800;900&display=block">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://nhl.playteamleague.com/#website","name":"NHL Team League","url":"https://nhl.playteamleague.com/","description":"Play the free NHL friends draft. Four managers pick all 32 teams and the most regular season wins takes the league. Live standings, no entry fee, no prizes.","inLanguage":"en","isAccessibleForFree":true},{"@type":"WebApplication","@id":"https://nhl.playteamleague.com/#app","name":"NHL Team League","url":"https://nhl.playteamleague.com/","description":"Play the free NHL friends draft. Four managers pick all 32 teams and the most regular season wins takes the league. Live standings, no entry fee, no prizes.","applicationCategory":"SportsApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"en","isAccessibleForFree":true}]}</script>
@@ -48,10 +53,10 @@ img,svg{max-width:100%}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes tickerScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.hdr{padding:12px 20px 0;border-bottom:2px solid #93C5FD}
+.hdr{padding:max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));border-bottom:2px solid #93C5FD}
 .hdr-row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .kicker{color:#60A5FA;font-size:12px;font-weight:800;letter-spacing:.12em}
-.tl-hub{display:flex;align-items:center;width:max-content;min-height:24px;margin:0 0 6px;color:#F8FAFC;font-size:12px;font-weight:600;letter-spacing:.02em;line-height:1;text-decoration:none;white-space:nowrap}
+.tl-hub{display:flex;align-items:center;width:max-content;min-height:44px;margin:0 0 6px;color:#F8FAFC;font-size:12px;font-weight:600;letter-spacing:.02em;line-height:1;text-decoration:none;white-space:nowrap}
 .tl-hub:hover{color:#93C5FD}
 .play-badge{display:block;width:max-content;background:#ff4f00;color:#111111;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:4px;line-height:1;margin:0 0 6px}
 a:focus-visible{outline:2px solid #93C5FD;outline-offset:2px}
@@ -88,7 +93,8 @@ h1{color:#ffffff;font-size:28px;font-weight:900;line-height:1.1;font-family:'Pla
 .pot-kicker{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5a554c}
 .pot-val{font-family:'Playfair Display',Georgia,serif;font-size:22px;font-weight:900;color:#111111;line-height:1.15}
 .pot-sub{font-size:13px;color:#5a554c;line-height:1.35}
-.card{background:#fff;border-radius:8px;overflow:hidden;border:1px solid #e7e1d4}
+.card{background:#fff;border-radius:8px;overflow:visible;border:1px solid #e7e1d4}
+.card-h{border-radius:8px 8px 0 0}
 .card-h{background:#1F2937;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap;min-height:44px}
 .card-h span{color:#fff;font-size:13px;font-weight:800}
 .card-h .side{color:#93C5FD;font-size:12px;font-weight:800}
@@ -110,9 +116,17 @@ h1{color:#ffffff;font-size:28px;font-weight:900;line-height:1.1;font-family:'Pla
 .win-delta{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:99px;background:#DCFCE7;color:#15803D;font-size:11px;font-weight:800;line-height:1.3;vertical-align:middle}
 .move-up{color:#15803D;font-weight:800}
 .move-down{color:#9B2C2C;font-weight:800}
-.mgr-filter{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;padding-bottom:2px}
-.mgr-filter::-webkit-scrollbar{display:none}
-.mgr-filter button{flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:99px;border:1px solid #e7e1d4;background:#fff;color:#111111;font-size:12px;font-weight:800;white-space:nowrap}
+.mgr-filter{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.mgr-filter button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;height:44px;padding:0 10px;border-radius:99px;border:1px solid #e7e1d4;background:#fff;color:#111111;font-size:12px;font-weight:800;white-space:nowrap}
+.rank-move{display:none;margin-left:3px;font-size:11px;font-weight:800}
+.share-pop{position:absolute;right:12px;top:44px;z-index:4;background:#fff;border:1px solid #e7e1d4;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:190px}
+.share-pop button{min-height:44px;padding:8px 12px;border-radius:6px;background:#1F2937;color:#fff;font-size:12px;font-weight:800;text-align:left}
+.share-wrap{position:relative}
+.share-stamp{display:none;padding:8px 12px 10px;font-size:11px;font-weight:700;color:#5a554c;text-align:right}
+.share-stamp.on{display:block}
+.share-btn.is-capturing{display:none}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;background:#1F2937;color:#fff;font-size:13px;font-weight:800;padding:10px 14px;border-radius:8px}
+.tab-short{display:none}
 .mgr-filter button.on{background:#1F2937;color:#fff;border-color:#1F2937}
 .rooting{background:#fff;border:1px solid #e7e1d4;border-radius:8px;padding:10px 12px;margin:0 0 12px}
 .rooting-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;font-weight:800}
@@ -162,7 +176,7 @@ h1{color:#ffffff;font-size:28px;font-weight:900;line-height:1.1;font-family:'Pla
 .nhl-row{padding:8px 12px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .lbl{font-size:12px;line-height:1.4}
-.footer{text-align:center;padding:10px 12px 18px;font-size:12px;color:#5a554c}
+.footer{text-align:center;padding:10px 12px calc(18px + env(safe-area-inset-bottom));font-size:12px;color:#5a554c}
 .ticker-wrap{position:relative;width:100%;max-width:100%;overflow:hidden;background:#1F2937;color:#F8FAFC;border-bottom:3px solid #93C5FD;padding:8px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 .ticker-wrap:hover .ticker-track,.ticker-wrap:focus-within .ticker-track,.ticker-wrap.is-paused .ticker-track{animation-play-state:paused}
 .ticker-track{display:flex;align-items:center;width:max-content;white-space:nowrap;animation:tickerScroll var(--ticker-duration,80s) linear infinite}
@@ -229,6 +243,13 @@ h1{color:#ffffff;font-size:28px;font-weight:900;line-height:1.1;font-family:'Pla
 .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;height:44px;min-height:44px;font-size:12px;font-weight:800}
+.tab-long{display:none}
+.tab-short{display:inline}
+.rank-move{display:inline}
+#tl-join.is-mobile{min-height:44px}
+#tl-join.is-mobile .tl-join-email{min-height:44px;padding:0}
+#tl-join.is-mobile .tl-join-go{width:44px;height:44px}
+.share-btn{min-height:44px}
 .hdr-row{flex-direction:column;align-items:flex-start}
 .hdr-row>div:last-child{text-align:left}
 h1{font-size:22px}
@@ -272,7 +293,7 @@ h1{font-size:22px}
   <button type="button" role="tab" data-tab="standings" class="on" aria-selected="true">Standings</button>
   <button type="button" role="tab" data-tab="rosters" aria-selected="false">Rosters</button>
   <button type="button" role="tab" data-tab="draft" aria-selected="false">Draft</button>
-  <button type="button" role="tab" data-tab="nhl" aria-selected="false">NHL Standings</button>
+  <button type="button" role="tab" data-tab="nhl" aria-selected="false"><span class="tab-long">NHL Standings</span><span class="tab-short">NHL</span></button>
   <button type="button" role="tab" data-tab="history" aria-selected="false">2025-26</button>
   <button type="button" role="tab" data-tab="rules" aria-selected="false">Rules</button>
  </div>
@@ -301,6 +322,9 @@ h1{font-size:22px}
  });
  window.addEventListener("hashchange",sync);
  sync();
+ window.addEventListener("load",function(){
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js");
+ });
  var srcs=[
   "https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js",
