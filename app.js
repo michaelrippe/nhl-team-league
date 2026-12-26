@@ -431,6 +431,12 @@ function App(){
  var focusMgr=focusState[0],setFocusMgr=focusState[1];
  var shareState=h("idle");
  var sharePhase=shareState[0],setShare=shareState[1];
+ var shareOpenState=h(false);
+ var shareOpen=shareOpenState[0],setShareOpen=shareOpenState[1];
+ var toastState=h("");
+ var toast=toastState[0],setToast=toastState[1];
+ var captureState=h(false);
+ var capturing=captureState[0],setCapturing=captureState[1];
  var tickState=h({games:[],live:false,day:"",label:""});
  var tickReadyState=h(false);
  var tickReady=tickReadyState[0],setTickReady=tickReadyState[1];
@@ -651,19 +657,42 @@ function App(){
  function getOwner(t){var o="";mgrs.forEach(function(m){if(m.teams.indexOf(t)>=0)o=m.name});return o}
  function toneOf(pct){if(pct>0.5)return {label:"HOT",color:GR};if(pct<0.5)return {label:"COLD",color:RD};return {label:"EVEN",color:GL}}
 
+ function flash(msg){setToast(msg);setTimeout(function(){setToast("")},2200)}
+ function shareLink(){
+  var payload={title:"NHL Team League 2026-27",text:"Draft whole NHL teams with friends. Most combined wins takes it. Free to play.",url:"https://nhl.playteamleague.com/"};
+  setShareOpen(false);
+  if(navigator.share){
+   navigator.share(payload).then(function(){flash("Shared")}).catch(function(err){if(err&&err.name==="AbortError")return;copyLink()});
+   return;
+  }
+  copyLink();
+ }
+ function copyLink(){
+  var url="https://nhl.playteamleague.com/";
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(url).then(function(){flash("Link copied")}).catch(function(){flash("Couldn't copy the link")});
+   return;
+  }
+  flash("Couldn't copy the link");
+ }
  function share(){
   if(!sRef.current||sharePhase==="working")return;
+  setShareOpen(false);
   setShare("working");
-  loadHtml2Canvas().then(function(h2c){
-   return h2c(sRef.current,{backgroundColor:"#f4f1ea",scale:2,useCORS:true});
-  }).then(function(canvas){
-   return new Promise(function(resolve,reject){canvas.toBlob(function(blob){blob?resolve(blob):reject(new Error("empty"))},"image/png")});
-  }).then(function(blob){
-   var file=new File([blob],"nhl-tl-2026-27.png",{type:"image/png"});
-   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file]}).catch(function(err){if(!err||err.name!=="AbortError")throw err});
-   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
-   setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
-  }).then(function(){setShare("idle")}).catch(function(){setShare("error")});
+  setCapturing(true);
+  setTimeout(function(){
+   loadHtml2Canvas().then(function(h2c){
+    return h2c(sRef.current,{backgroundColor:"#f4f1ea",scale:2,useCORS:true});
+   }).then(function(canvas){
+    return new Promise(function(resolve,reject){canvas.toBlob(function(blob){blob?resolve(blob):reject(new Error("empty"))},"image/png")});
+   }).then(function(blob){
+    var file=new File([blob],"nhl-tl-2026-27.png",{type:"image/png"});
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:"NHL Team League 2026-27 Standings"}).then(function(){flash("Shared")}).catch(function(err){if(!err||err.name!=="AbortError")throw err});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
+    flash("Image saved");
+   }).then(function(){setShare("idle");setCapturing(false)}).catch(function(){setShare("idle");setCapturing(false);flash("Couldn't save the image")});
+  },40);
  }
 
  var badge=src.phase==="checking"&&!src.error?["CHECKING",O]
@@ -761,19 +790,21 @@ function App(){
    </div>
    <${Cd} s=${{marginBottom:16}}>
     <div ref=${sRef}>
-     <div className="card-h">
+     <div className="card-h share-wrap">
       <span>STANDINGS · ${SEASON}${metric==="pct"?" · WIN %":""}</span>
-      <button type="button" className="share-btn" onClick=${share}>${sharePhase==="working"?"SAVING…":"SHARE"}</button>
+      <button type="button" className=${"share-btn"+(capturing?" is-capturing":"")} onClick=${function(){setShareOpen(!shareOpen)}}>SHARE</button>
+      ${shareOpen&&!capturing?html`<div className="share-pop" role="dialog" aria-label="Share standings">
+       <button type="button" onClick=${shareLink}>Share link</button>
+       <button type="button" onClick=${share}>Share standings image</button>
+      </div>`:null}
      </div>
-     ${sharePhase==="error"?html`<div className="lbl" style=${{background:"#FEF3C7",color:"#92400E",padding:"8px 16px"}}>Couldn't save the image. Try again.</div>`:null}
      <div style=${{overflowX:"auto"}}>
       <table className="st"><thead><tr style=${{background:LN}}>${["#","MGR","MOVE",metric==="pct"?"WIN %":"WINS","PACE","GB"].map(function(hh){return html`<th key=${hh} style=${{color:hh==="WINS"||hh==="WIN %" ?GR:hh==="PACE"?O:N,textAlign:hh==="MGR"?"left":"center"}}>${hh}</th>`})}</tr></thead>
       <tbody>${ranked.map(function(m,i){var pct=fmtPct(m.tw,m.gp);var mv=(priorRank[m.name]||i+1)-(i+1);var move=mv>0?"▲"+mv:mv<0?"▼"+(-mv):"—";return html`<tr key=${m.name} data-mgr=${m.name} style=${{background:i===0?LO:i%2===0?"#FAFAFA":"#fff",borderTop:"1px solid #F3F4F6"}}>
-       <td style=${Object.assign({textAlign:"center",fontWeight:800,fontSize:15,color:i===0?O:N},serif)}>${i+1}</td>
+       <td style=${Object.assign({textAlign:"center",fontWeight:800,fontSize:15,color:i===0?O:N},serif)}>${i+1}${mv?html`<span className=${"rank-move "+(mv>0?"move-up":"move-down")}>${move}</span>`:null}</td>
        <td>
         <div className="mgr-line">
          <div className="mgr-name"><${Crest} name=${m.name} sz=${24} /><div style=${{fontWeight:800,fontSize:14}}>${m.name}${m.name===CHAMPS.reg?html`<span title="Defending champ" style=${{marginLeft:4}}>🏆</span>`:null}</div></div>
-         ${badges[m.name].length?html`<div className="mgr-badges">${badges[m.name].map(function(b){return html`<span className="badge" key=${b.full} title=${b.full}><span className="badge-long">${b.full}</span><span className="badge-short">${b.short}</span></span>`})}</div>`:null}
         </div>
        </td>
        <td className=${mv>0?"move-up":mv<0?"move-down":""} style=${{textAlign:"center",fontSize:13,fontWeight:800}}>${move}</td>
@@ -782,6 +813,7 @@ function App(){
        <td className="gb" style=${{textAlign:"center",fontSize:13,color:i===0?GY:RD,fontWeight:800}}>${i===0?"-":topW-m.tw}</td>
       </tr>`})}</tbody></table>
      </div>
+     <div className=${"share-stamp"+(capturing?" on":"")}>nhl.playteamleague.com</div>
     </div>
    </${Cd}>
    <${Cd} s=${{marginBottom:16}}><${Hd}>MILESTONE BADGES</${Hd}>
@@ -899,6 +931,7 @@ function App(){
   </div></${Cd}></div>`:null}
  </div>
  ${viewReady?html`<div className="footer">Team League · playteamleague.com · Live via ESPN</div>`:null}
+ ${toast?html`<div className="toast" role="status">${toast}</div>`:null}
  </div>`}
 </div>`;
 }
